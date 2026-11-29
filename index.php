@@ -1,8 +1,7 @@
 <?php
-session_start();
-
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/Database.php';
+require_once __DIR__ . '/app/helpers/session.php';
 require_once __DIR__ . '/app/helpers/auth.php';
 require_once __DIR__ . '/app/helpers/functions.php';
 
@@ -20,6 +19,9 @@ $url        = filter_var($url, FILTER_SANITIZE_URL);
 $segments   = explode('/', $url);
 $controller = strtolower($segments[0] ?? '');
 $action     = strtolower($segments[1] ?? 'index');
+
+// Public pages only touch the DB if the visitor already has a session cookie
+start_app_session(in_array($controller, ['', 'privacy', 'terms'], true));
 
 switch ($controller) {
 
