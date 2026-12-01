@@ -88,6 +88,17 @@ switch ($controller) {
         };
         break;
 
+        // Owner routes (platform owner only)
+    case 'owner':
+        require_owner();
+        $owner = new OwnerController();
+        match ($action) {
+            'index'  => $owner->index(),
+            'create' => $owner->create(),
+            default  => $owner->index()
+        };
+        break;
+    
     // 404
     default:
         http_response_code(404);
