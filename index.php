@@ -12,6 +12,8 @@ require_once __DIR__ . '/app/controllers/AdminController.php';
 require_once __DIR__ . '/app/models/User.php';
 require_once __DIR__ . '/app/models/Pass.php';
 require_once __DIR__ . '/app/models/EntryLog.php';
+require_once __DIR__ . '/app/controllers/OwnerController.php';
+require_once __DIR__ . '/app/models/Estate.php';
 
 $url        = isset($_GET['url']) ? $_GET['url'] : '';
 $url        = rtrim($url, '/');
