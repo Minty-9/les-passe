@@ -66,6 +66,19 @@ function require_role(string $role): void {
     }
 }
 
+// Platform owner: one user id set in the OWNER_USER_ID env var
+function is_owner(): bool {
+    $ownerId = (int) getenv('OWNER_USER_ID');
+    return $ownerId > 0 && current_user_id() === $ownerId && current_role() === 'admin';
+}
+
+function require_owner(): void {
+    require_role('admin');
+    if (!is_owner()) {
+        redirect_by_role();
+    }
+}
+
 // Send user to their correct dashboard
 function redirect_by_role(): void {
     $role = current_role();
