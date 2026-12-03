@@ -95,7 +95,7 @@ switch ($controller) {
         match ($action) {
             'index'  => $owner->index(),
             'create' => $owner->create(),
-            default  => $owner->index()
+            default  => $owner->index(),
             'pause'  => $owner->pause(),
         };
         break;
