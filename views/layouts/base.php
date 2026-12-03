@@ -180,6 +180,7 @@
     <?php if (is_logged_in()): ?>
     <div class="nav-user">
       <span class="hide-mobile"><?= e(current_user_name()) ?></span>
+      <?php if (is_owner()): ?><a href="<?= APP_URL ?>/owner" class="nav-logout">Estates</a><?php endif; ?>
       <span class="nav-role"><?= e(current_role()) ?></span>
       <a href="<?= APP_URL ?>/auth/logout" class="nav-logout">Log out</a>
     </div>
