@@ -27,6 +27,10 @@ function current_user_name(): string {
     return $_SESSION['name'] ?? '';
 }
 
+function current_estate_status(): string {
+    return $_SESSION['estate_status'] ?? 'active';
+}
+
 // Re-check the logged-in user against the database on every protected request.
 // Suspended users, suspended estates and deleted accounts are kicked out immediately,
 // and role / estate / name changes take effect without waiting for a new login.
@@ -41,7 +45,7 @@ function refresh_session_user(): void {
     $stmt->execute([current_user_id()]);
     $row = $stmt->fetch();
 
-    if (!$row || $row['user_status'] !== 'active' || $row['estate_status'] !== 'active') {
+    if (!$row || $row['user_status'] !== 'active' || !in_array($row['estate_status'], ['active', 'soft_paused'], true)) {
         logout_user();
         header('Location: ' . APP_URL . '/auth/login');
         exit;
