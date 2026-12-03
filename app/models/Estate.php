@@ -10,6 +10,22 @@ class Estate {
 
     public function __construct() {
         $this->db = Database::connect();
+
+        // status: 'active' (resume), 'soft_paused' or 'suspended' (full pause)
+    public function setPause(int $id, string $status, ?string $noticeDate): bool {
+        if ($status === 'active') {
+            $st = $this->db->prepare(
+                "UPDATE estates SET status = 'active', paused_at = NULL, pause_notice_at = NULL WHERE id = ?"
+            );
+            $st->execute([$id]);
+        } else {
+            $st = $this->db->prepare(
+                'UPDATE estates SET status = ?, paused_at = COALESCE(paused_at, NOW()), pause_notice_at = ? WHERE id = ?'
+            );
+            $st->execute([$status, $noticeDate, $id]);
+        }
+        return $st->rowCount() > 0;
+    }
     }
 
     public function all(): array {
