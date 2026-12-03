@@ -100,6 +100,7 @@ $today = date('Y-m-d');
           <th class="hide-mobile">Guards</th>
           <th class="hide-mobile">Trial ends</th>
           <th>Status</th>
+         <th></th>
         </tr>
       </thead>
       <tbody>
@@ -107,27 +108,42 @@ $today = date('Y-m-d');
           $planLabel = Estate::PLANS[$es['plan']]['label'] ?? ucfirst($es['plan']);
           $overCap   = (int) $es['residents'] > (int) $es['resident_cap'];
         ?>
-        <tr>
-          <td>
-            <?= e($es['name']) ?>
-            <div style="font-size:12px;color:var(--muted);">#<?= (int) $es['id'] ?> · <?= e($es['city']) ?></div>
-          </td>
-          <td><?= e($planLabel) ?></td>
-          <td<?= $overCap ? ' style="color:var(--warn);"' : '' ?>><?= (int) $es['residents'] ?> / <?= (int) $es['resident_cap'] ?></td>
-          <td class="hide-mobile"><?= (int) $es['guards'] ?></td>
-          <td class="hide-mobile" style="color:var(--muted);">
-            <?php if (!empty($es['trial_ends_at'])): ?>
-              <?= e(date('j M Y', strtotime($es['trial_ends_at']))) ?>
-              <?php if ($es['trial_ends_at'] < $today): ?><span class="badge badge-expired">ended</span><?php endif; ?>
-            <?php else: ?>—<?php endif; ?>
-          </td>
-          <td>
+        <tr>   
+           <td>
             <?php if ($es['status'] === 'active'): ?>
               <span class="badge badge-active">Active</span>
             <?php elseif ($es['status'] === 'soft_paused'): ?>
               <span class="badge badge-warn">Soft paused</span>
             <?php else: ?>
               <span class="badge badge-cancelled">Suspended</span>
+            <?php endif; ?>
+            <?php if (!empty($es['paused_at'])): ?>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;">
+                since <?= e(date('j M Y', strtotime($es['paused_at']))) ?>
+                <?php if (!empty($es['pause_notice_at'])): ?> · notice <?= e(date('j M Y', strtotime($es['pause_notice_at']))) ?><?php endif; ?>
+              </div>
+            <?php endif; ?>
+          </td>
+          <td>
+            <?php if ((int) $es['id'] !== current_estate_id()): ?>
+            <details>
+              <summary class="btn btn-outline btn-sm" style="cursor:pointer;">Pause / resume</summary>
+              <form method="POST" action="<?= APP_URL ?>/owner/pause" style="margin-top:10px;min-width:210px;" onsubmit="return confirm('Apply this change?')">
+                <input type="hidden" name="estate_id" value="<?= (int) $es['id'] ?>" />
+                <div class="form-group">
+                  <select name="mode" class="form-input">
+                    <option value="soft">Soft pause (no new passes)</option>
+                    <option value="full">Full pause (all locked out)</option>
+                    <option value="resume">Resume</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Notice given on (not needed to resume)</label>
+                  <input type="date" name="notice_date" class="form-input" />
+                </div>
+                <button type="submit" class="btn btn-green btn-sm">Apply</button>
+              </form>
+            </details>
             <?php endif; ?>
           </td>
         </tr>
