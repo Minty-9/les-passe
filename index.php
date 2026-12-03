@@ -96,6 +96,7 @@ switch ($controller) {
             'index'  => $owner->index(),
             'create' => $owner->create(),
             default  => $owner->index()
+            'pause'  => $owner->pause(),
         };
         break;
     
