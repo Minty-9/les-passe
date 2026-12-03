@@ -1,6 +1,9 @@
 <?php
+// Soft pause: no new passes, guards still verify existing ones
+$paused = current_estate_status() === 'soft_paused';
+
 // Handle POST — create the pass
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$paused) {
     $visitorName  = trim($_POST['visitor_name']  ?? '');
     $visitorPhone = trim($_POST['visitor_phone'] ?? '');
     $duration     = (int) ($_POST['duration_hrs'] ?? 3);
@@ -43,6 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <?php if (!empty($error)): ?>
   <div class="flash flash-error"><?= e($error) ?></div>
   <?php endif; ?>
+
+  <?php if ($paused): ?>
+  <div class="flash flash-warn">New passes are paused for your estate. Passes you already created still work at the gate. Please contact your estate admin.</div>
+  <?php else: ?>
 
   <div class="card">
     <form method="POST" action="<?= APP_URL ?>/resident/generate">
@@ -100,6 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     </form>
   </div>
+  <?php endif; ?>
 </div>
 
 <script>
