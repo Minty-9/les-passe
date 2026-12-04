@@ -5,6 +5,14 @@ foreach (Estate::PLANS as $key => $p) {
     $planCaps[$key] = $p['cap'];
 }
 $today = date('Y-m-d');
+
+// 0803... -> 234803... for wa.me links
+$waNum = function (?string $phone): string {
+    $d = preg_replace('/\D+/', '', (string) $phone);
+    if ($d === '') return '';
+    if (strpos($d, '0') === 0) return '234' . substr($d, 1);
+    return $d;
+};
 ?>
 <?php ob_start(); ?>
 
@@ -100,16 +108,44 @@ $today = date('Y-m-d');
           <th class="hide-mobile">Guards</th>
           <th class="hide-mobile">Trial ends</th>
           <th>Status</th>
-         <th></th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
         <?php foreach ($estates as $es):
           $planLabel = Estate::PLANS[$es['plan']]['label'] ?? ucfirst($es['plan']);
           $overCap   = (int) $es['residents'] > (int) $es['resident_cap'];
+          $isOwn     = (int) $es['id'] === current_estate_id();
+          $noticeAt  = $es['pause_notice_at'] ?? null;
+          $allowedTs = $noticeAt ? strtotime($noticeAt . ' +7 days') : null;
+          $allowedOn = $allowedTs ? date('j M Y', $allowedTs) : '';
+          $canPause  = $es['status'] !== 'active' || ($allowedTs !== null && $allowedTs <= time());
+          $waLink = '';
+          $mailLink = '';
+          if ($noticeAt) {
+              $adminName = !empty($es['admin_name']) ? $es['admin_name'] : 'there';
+              $msg = "Hello {$adminName}, this is a formal notice from Les Passe: access for {$es['name']} may be paused on or after {$allowedOn}. Please get in touch before then if you would like to discuss it.";
+              $waLink = 'https://wa.me/' . $waNum($es['admin_phone'] ?? '') . '?text=' . rawurlencode($msg);
+              if (!empty($es['admin_email'])) {
+                  $mailLink = 'mailto:' . $es['admin_email'] . '?subject=' . rawurlencode('Notice: Les Passe access for ' . $es['name']) . '&body=' . rawurlencode($msg);
+              }
+          }
         ?>
-        <tr>   
-           <td>
+        <tr>
+          <td>
+            <?= e($es['name']) ?>
+            <div style="font-size:12px;color:var(--muted);">#<?= (int) $es['id'] ?> · <?= e($es['city']) ?></div>
+          </td>
+          <td><?= e($planLabel) ?></td>
+          <td<?= $overCap ? ' style="color:var(--warn);"' : '' ?>><?= (int) $es['residents'] ?> / <?= (int) $es['resident_cap'] ?></td>
+          <td class="hide-mobile"><?= (int) $es['guards'] ?></td>
+          <td class="hide-mobile" style="color:var(--muted);">
+            <?php if (!empty($es['trial_ends_at'])): ?>
+              <?= e(date('j M Y', strtotime($es['trial_ends_at']))) ?>
+              <?php if ($es['trial_ends_at'] < $today): ?><span class="badge badge-expired">ended</span><?php endif; ?>
+            <?php else: ?>—<?php endif; ?>
+          </td>
+          <td>
             <?php if ($es['status'] === 'active'): ?>
               <span class="badge badge-active">Active</span>
             <?php elseif ($es['status'] === 'soft_paused'): ?>
@@ -120,30 +156,45 @@ $today = date('Y-m-d');
             <?php if (!empty($es['paused_at'])): ?>
               <div style="font-size:11px;color:var(--muted);margin-top:4px;">
                 since <?= e(date('j M Y', strtotime($es['paused_at']))) ?>
-                <?php if (!empty($es['pause_notice_at'])): ?> · notice <?= e(date('j M Y', strtotime($es['pause_notice_at']))) ?><?php endif; ?>
+                <?php if ($noticeAt): ?> · notice <?= e(date('j M Y', strtotime($noticeAt))) ?><?php endif; ?>
               </div>
             <?php endif; ?>
           </td>
           <td>
-            <?php if ((int) $es['id'] !== current_estate_id()): ?>
-            <details>
-              <summary class="btn btn-outline btn-sm" style="cursor:pointer;">Pause / resume</summary>
-              <form method="POST" action="<?= APP_URL ?>/owner/pause" style="margin-top:10px;min-width:210px;" onsubmit="return confirm('Apply this change?')">
+            <?php if ($isOwn): ?>
+              <span style="color:var(--muted);font-size:12px;">—</span>
+            <?php elseif ($es['status'] === 'active' && !$noticeAt): ?>
+              <form method="POST" action="<?= APP_URL ?>/owner/notice" onsubmit="return confirm('Record a pause notice for this estate today?')">
                 <input type="hidden" name="estate_id" value="<?= (int) $es['id'] ?>" />
-                <div class="form-group">
-                  <select name="mode" class="form-input">
-                    <option value="soft">Soft pause (no new passes)</option>
-                    <option value="full">Full pause (all locked out)</option>
-                    <option value="resume">Resume</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label>Notice given on (not needed to resume)</label>
-                  <input type="date" name="notice_date" class="form-input" />
-                </div>
-                <button type="submit" class="btn btn-green btn-sm">Apply</button>
+                <button type="submit" class="btn btn-outline btn-sm">Send notice</button>
               </form>
-            </details>
+            <?php else: ?>
+              <?php if ($noticeAt): ?>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Notice recorded <?= e(date('j M Y', strtotime($noticeAt))) ?></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                  <a href="<?= e($waLink) ?>" target="_blank" rel="noopener" class="btn btn-outline btn-sm">WhatsApp</a>
+                  <?php if ($mailLink): ?><a href="<?= e($mailLink) ?>" class="btn btn-outline btn-sm">Email</a><?php endif; ?>
+                </div>
+              <?php endif; ?>
+
+              <?php if ($canPause): ?>
+              <details>
+                <summary class="btn btn-outline btn-sm" style="cursor:pointer;">Pause / resume</summary>
+                <form method="POST" action="<?= APP_URL ?>/owner/pause" style="margin-top:10px;min-width:210px;" onsubmit="return confirm('Apply this change?')">
+                  <input type="hidden" name="estate_id" value="<?= (int) $es['id'] ?>" />
+                  <div class="form-group">
+                    <select name="mode" class="form-input">
+                      <option value="soft">Soft pause (no new passes)</option>
+                      <option value="full">Full pause (all locked out)</option>
+                      <?php if ($es['status'] !== 'active'): ?><option value="resume">Resume</option><?php endif; ?>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-green btn-sm">Apply</button>
+                </form>
+              </details>
+              <?php else: ?>
+              <div style="font-size:12px;color:var(--muted);">Pause allowed from <?= e($allowedOn) ?></div>
+              <?php endif; ?>
             <?php endif; ?>
           </td>
         </tr>
