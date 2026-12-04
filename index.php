@@ -89,12 +89,14 @@ switch ($controller) {
         break;
 
     // Owner routes (platform owner only)
+        // Owner routes (platform owner only)
     case 'owner':
         require_owner();
         $owner = new OwnerController();
         match ($action) {
             'index'  => $owner->index(),
             'create' => $owner->create(),
+            'notice' => $owner->notice(),
             'pause'  => $owner->pause(),
             default  => $owner->index()
         };
