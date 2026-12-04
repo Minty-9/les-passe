@@ -9,10 +9,10 @@ require_once __DIR__ . '/app/controllers/AuthController.php';
 require_once __DIR__ . '/app/controllers/ResidentController.php';
 require_once __DIR__ . '/app/controllers/GuardController.php';
 require_once __DIR__ . '/app/controllers/AdminController.php';
+require_once __DIR__ . '/app/controllers/OwnerController.php';
 require_once __DIR__ . '/app/models/User.php';
 require_once __DIR__ . '/app/models/Pass.php';
 require_once __DIR__ . '/app/models/EntryLog.php';
-require_once __DIR__ . '/app/controllers/OwnerController.php';
 require_once __DIR__ . '/app/models/Estate.php';
 
 $url        = isset($_GET['url']) ? $_GET['url'] : '';
@@ -88,18 +88,18 @@ switch ($controller) {
         };
         break;
 
-        // Owner routes (platform owner only)
+    // Owner routes (platform owner only)
     case 'owner':
         require_owner();
         $owner = new OwnerController();
         match ($action) {
             'index'  => $owner->index(),
             'create' => $owner->create(),
-            default  => $owner->index(),
             'pause'  => $owner->pause(),
+            default  => $owner->index()
         };
         break;
-    
+
     // 404
     default:
         http_response_code(404);
