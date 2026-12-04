@@ -16,10 +16,19 @@ class Estate {
         return $this->db->query(
             "SELECT e.*,
                 (SELECT COUNT(*) FROM users u WHERE u.estate_id = e.id AND u.role = 'resident') AS residents,
-                (SELECT COUNT(*) FROM users u WHERE u.estate_id = e.id AND u.role = 'guard') AS guards
+                (SELECT COUNT(*) FROM users u WHERE u.estate_id = e.id AND u.role = 'guard') AS guards,
+                (SELECT a.name  FROM users a WHERE a.estate_id = e.id AND a.role = 'admin' ORDER BY a.id LIMIT 1) AS admin_name,
+                (SELECT a.email FROM users a WHERE a.estate_id = e.id AND a.role = 'admin' ORDER BY a.id LIMIT 1) AS admin_email,
+                (SELECT a.phone FROM users a WHERE a.estate_id = e.id AND a.role = 'admin' ORDER BY a.id LIMIT 1) AS admin_phone
              FROM estates e
              ORDER BY e.id"
         )->fetchAll();
+    }
+
+    public function find(int $id): ?array {
+        $st = $this->db->prepare('SELECT * FROM estates WHERE id = ? LIMIT 1');
+        $st->execute([$id]);
+        return $st->fetch() ?: null;
     }
 
     // Estate + its first admin, all or nothing
@@ -49,8 +58,15 @@ class Estate {
         }
     }
 
-    // status: 'active' (resume), 'soft_paused' or 'suspended' (full pause)
-    public function setPause(int $id, string $status, ?string $noticeDate): bool {
+    // Records that the estate was given pause notice (today)
+    public function recordNotice(int $id): bool {
+        $st = $this->db->prepare("UPDATE estates SET pause_notice_at = NOW() WHERE id = ? AND status = 'active'");
+        $st->execute([$id]);
+        return $st->rowCount() > 0;
+    }
+
+    // status: 'active' (resume, clears pause + notice), 'soft_paused' or 'suspended' (full pause)
+    public function setPause(int $id, string $status): bool {
         if ($status === 'active') {
             $st = $this->db->prepare(
                 "UPDATE estates SET status = 'active', paused_at = NULL, pause_notice_at = NULL WHERE id = ?"
@@ -58,9 +74,9 @@ class Estate {
             $st->execute([$id]);
         } else {
             $st = $this->db->prepare(
-                'UPDATE estates SET status = ?, paused_at = COALESCE(paused_at, NOW()), pause_notice_at = ? WHERE id = ?'
+                'UPDATE estates SET status = ?, paused_at = COALESCE(paused_at, NOW()) WHERE id = ?'
             );
-            $st->execute([$status, $noticeDate, $id]);
+            $st->execute([$status, $id]);
         }
         return $st->rowCount() > 0;
     }
