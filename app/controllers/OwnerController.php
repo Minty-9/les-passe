@@ -78,6 +78,27 @@ class OwnerController {
         redirect(APP_URL . '/owner');
     }
 
+    // Step 1 of pausing: record that the estate has been given notice today
+    public function notice() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . '/owner');
+        }
+
+        $id = (int) ($_POST['estate_id'] ?? 0);
+        if ($id < 1 || $id === current_estate_id()) {
+            set_flash('error', 'Pick a client estate.');
+            redirect(APP_URL . '/owner');
+        }
+
+        if ((new Estate())->recordNotice($id)) {
+            set_flash('success', 'Notice recorded. Use the WhatsApp or Email button on that row to send it.');
+        } else {
+            set_flash('error', 'Could not record notice (the estate must be active).');
+        }
+        redirect(APP_URL . '/owner');
+    }
+
+    // Step 2: pause / resume. Pausing needs a notice recorded at least 7 days ago.
     public function pause() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(APP_URL . '/owner');
@@ -96,24 +117,26 @@ class OwnerController {
             redirect(APP_URL . '/owner');
         }
 
-        $notice = null;
-        if ($mode !== 'resume') {
-            $raw = trim($_POST['notice_date'] ?? '');
-            $d   = DateTime::createFromFormat('!Y-m-d', $raw);
-            if (!$d || $d->format('Y-m-d') !== $raw) {
-                set_flash('error', 'Enter the date you gave the estate notice.');
-                redirect(APP_URL . '/owner');
-            }
-            // Terms promise 7 days' notice before pausing
-            if ($d > new DateTime('today -7 days')) {
-                set_flash('error', 'Notice must be dated at least 7 days ago (your Terms promise 7 days).');
-                redirect(APP_URL . '/owner');
-            }
-            $notice = $raw;
+        $estateModel = new Estate();
+        $estate      = $estateModel->find($id);
+        if (!$estate) {
+            set_flash('error', 'Estate not found.');
+            redirect(APP_URL . '/owner');
         }
 
-        $ok = (new Estate())->setPause($id, $map[$mode], $notice);
-        if ($ok) {
+        if ($mode !== 'resume') {
+            if (empty($estate['pause_notice_at'])) {
+                set_flash('error', 'Send the estate a notice first. Pausing unlocks 7 days later.');
+                redirect(APP_URL . '/owner');
+            }
+            $allowedAt = strtotime($estate['pause_notice_at'] . ' +7 days');
+            if ($allowedAt > time()) {
+                set_flash('error', 'Pausing is allowed from ' . date('j M Y', $allowedAt) . ' (7 days after notice).');
+                redirect(APP_URL . '/owner');
+            }
+        }
+
+        if ($estateModel->setPause($id, $map[$mode])) {
             set_flash('success', $mode === 'resume' ? 'Estate resumed.' : ($mode === 'soft' ? 'Soft pause applied.' : 'Full pause applied.'));
         } else {
             set_flash('error', 'Nothing changed.');
