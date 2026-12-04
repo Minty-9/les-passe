@@ -6,7 +6,7 @@
 function is_logged_in(): bool {
     return isset($_SESSION['user_id']);
 }
- 
+
 function current_role(): string {
     return $_SESSION['role'] ?? '';
 }
@@ -23,17 +23,18 @@ function current_estate_name(): string {
     return $_SESSION['estate_name'] ?? '';
 }
 
-function current_user_name(): string {
-    return $_SESSION['name'] ?? '';
-}
-
 function current_estate_status(): string {
     return $_SESSION['estate_status'] ?? 'active';
 }
 
+function current_user_name(): string {
+    return $_SESSION['name'] ?? '';
+}
+
 // Re-check the logged-in user against the database on every protected request.
-// Suspended users, suspended estates and deleted accounts are kicked out immediately,
+// Suspended users, fully paused estates and deleted accounts are kicked out immediately,
 // and role / estate / name changes take effect without waiting for a new login.
+// A soft-paused estate stays logged in (it just can't create new passes).
 function refresh_session_user(): void {
     $stmt = Database::connect()->prepare(
         'SELECT u.estate_id, u.name, u.role, u.unit, u.status AS user_status,
@@ -51,11 +52,12 @@ function refresh_session_user(): void {
         exit;
     }
 
-    $_SESSION['estate_id']   = (int) $row['estate_id'];
-    $_SESSION['estate_name'] = $row['estate_name'];
-    $_SESSION['name']        = $row['name'];
-    $_SESSION['role']        = $row['role'];
-    $_SESSION['unit']        = $row['unit'];
+    $_SESSION['estate_id']     = (int) $row['estate_id'];
+    $_SESSION['estate_name']   = $row['estate_name'];
+    $_SESSION['name']          = $row['name'];
+    $_SESSION['role']          = $row['role'];
+    $_SESSION['unit']          = $row['unit'];
+    $_SESSION['estate_status'] = $row['estate_status'];
 }
 
 // Protect a route — kick out wrong roles
