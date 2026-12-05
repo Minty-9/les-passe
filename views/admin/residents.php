@@ -4,6 +4,7 @@ $estateId  = current_estate_id();
 $residents = $userModel->allResidents($estateId);
 $guards    = $userModel->allByRole($estateId, 'guard');
 $error     = null;
+$usage     = (new Estate())->residentUsage($estateId);
 
 // Handle add user (resident or guard)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
@@ -17,7 +18,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     if (!$name || !$email || ($role === 'resident' && !$unit)) {
         $error = $role === 'resident'
             ? 'Please fill in name, email and unit.'
-            : 'Please fill in name and email.';
+                        : 'Please fill in name and email.';
+    } elseif ($role === 'resident' && $usage['used'] >= $usage['cap']) {
+        $error = 'Your estate has reached its limit of ' . $usage['cap'] . ' residents. Email hello@lespasse.ng to upgrade your plan.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Please enter a valid email.';
     } elseif ($userModel->findByEmail($email)) {
@@ -49,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
   <div>
     <a href="<?= APP_URL ?>/admin" class="btn btn-outline btn-sm" style="margin-bottom:14px;">← Back to dashboard</a>
     <h1 class="page-title">Manage residents & guards</h1>
-    <p class="page-sub"><?= count($residents) ?> residents &nbsp;·&nbsp; <?= count($guards) ?> guards</p>
+    <p class="page-sub"><?= (int) $usage['used'] ?> of <?= (int) $usage['cap'] ?> resident slots used &nbsp;·&nbsp; <?= count($guards) ?> guards</p>
   </div>
   <button onclick="document.getElementById('add-form').style.display='block';this.style.display='none';" id="add-btn" class="btn btn-green">
     + Add user
@@ -164,6 +167,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
           <td class="hide-mobile" style="color:var(--muted);"><?= e($g['phone'] ?? '—') ?></td>
           <td><?= $g['status'] === 'active' ? '<span class="badge badge-active">Active</span>' : '<span class="badge badge-cancelled">Suspended</span>' ?></td>
           <td>
+             <form method="POST" action="<?= APP_URL ?>/admin/reset" style="display:inline;" onsubmit="return confirm('Reset the password for this user?')">
+              <input type="hidden" name="user_id" value="<?= $r['id'] ?>" />
+              <button type="submit" class="btn btn-sm btn-outline">Reset password</button>
+            </form>
             <form method="POST" action="<?= APP_URL ?>/admin/suspend" style="display:inline;" onsubmit="return confirm('<?= $g['status'] === 'active' ? 'Suspend' : 'Reactivate' ?> <?= e($g['name']) ?>?')">
               <input type="hidden" name="user_id" value="<?= $g['id'] ?>" />
               <input type="hidden" name="new_status" value="<?= $g['status'] === 'active' ? 'suspended' : 'active' ?>" />
