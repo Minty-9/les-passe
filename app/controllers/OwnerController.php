@@ -5,6 +5,25 @@ class OwnerController {
         require_once __DIR__ . '/../../views/owner/estates.php';
     }
 
+        // Owner resets an estate admin's password (issues a fresh temporary one)
+    public function resetAdmin() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . '/owner');
+        }
+
+        $id    = (int) ($_POST['estate_id'] ?? 0);
+        $admin = ($id > 0 && $id !== current_estate_id()) ? (new Estate())->firstAdmin($id) : null;
+        if (!$admin) {
+            set_flash('error', 'No admin found for that estate.');
+            redirect(APP_URL . '/owner');
+        }
+
+        $temp = User::tempPassword();
+        (new User())->setPassword((int) $admin['id'], password_hash($temp, PASSWORD_DEFAULT));
+        set_flash('success', "Admin password reset for {$admin['email']}. Temporary password: $temp (shown once).");
+        redirect(APP_URL . '/owner');
+    }
+
     public function create() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(APP_URL . '/owner');
