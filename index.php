@@ -39,13 +39,14 @@ switch ($controller) {
         require_once __DIR__ . '/views/legal.php';
         break;
 
-    // Auth routes
+        // Auth routes
     case 'auth':
         $auth = new AuthController();
         match ($action) {
             'login'    => $auth->login(),
             'register' => $auth->register(),
             'logout'   => $auth->logout(),
+            'password' => $auth->password(),
             default    => $auth->login()
         };
         break;
@@ -74,7 +75,7 @@ switch ($controller) {
         };
         break;
 
-    // Admin routes
+        // Admin routes
     case 'admin':
         require_role('admin');
         $admin = new AdminController();
@@ -83,22 +84,23 @@ switch ($controller) {
             'residents' => $admin->residents(),
             'logs'      => $admin->logs(),
             'suspend'   => $admin->suspend(),
+            'reset'     => $admin->resetPassword(),
             'add'       => $admin->addResident(),
             default     => $admin->index()
         };
         break;
 
-    // Owner routes (platform owner only)
         // Owner routes (platform owner only)
     case 'owner':
         require_owner();
         $owner = new OwnerController();
         match ($action) {
-            'index'  => $owner->index(),
-            'create' => $owner->create(),
-            'notice' => $owner->notice(),
-            'pause'  => $owner->pause(),
-            default  => $owner->index()
+            'index'      => $owner->index(),
+            'create'     => $owner->create(),
+            'notice'     => $owner->notice(),
+            'pause'      => $owner->pause(),
+            'resetadmin' => $owner->resetAdmin(),
+            default      => $owner->index()
         };
         break;
 
