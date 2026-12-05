@@ -195,6 +195,12 @@ $waNum = function (?string $phone): string {
               <?php else: ?>
               <div style="font-size:12px;color:var(--muted);">Pause allowed from <?= e($allowedOn) ?></div>
               <?php endif; ?>
+                        <?php endif; ?>
+            <?php if (!$isOwn): ?>
+            <form method="POST" action="<?= APP_URL ?>/owner/resetadmin" style="margin-top:8px;" onsubmit="return confirm('Reset the admin password for this estate?')">
+              <input type="hidden" name="estate_id" value="<?= (int) $es['id'] ?>" />
+              <button type="submit" class="btn btn-outline btn-sm">Reset admin password</button>
+            </form>
             <?php endif; ?>
           </td>
         </tr>
