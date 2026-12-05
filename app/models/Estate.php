@@ -65,6 +65,24 @@ class Estate {
         return $st->rowCount() > 0;
     }
 
+        // Active residents vs the plan cap
+    public function residentUsage(int $id): array {
+        $st = $this->db->prepare(
+            "SELECT e.resident_cap AS cap,
+                    (SELECT COUNT(*) FROM users u WHERE u.estate_id = e.id AND u.role = 'resident' AND u.status = 'active') AS used
+             FROM estates e WHERE e.id = ? LIMIT 1"
+        );
+        $st->execute([$id]);
+        $row = $st->fetch();
+        return ['cap' => (int) ($row['cap'] ?? 0), 'used' => (int) ($row['used'] ?? 0)];
+    }
+
+    public function firstAdmin(int $id): ?array {
+        $st = $this->db->prepare("SELECT id, name, email FROM users WHERE estate_id = ? AND role = 'admin' ORDER BY id LIMIT 1");
+        $st->execute([$id]);
+        return $st->fetch() ?: null;
+    }
+
     // status: 'active' (resume, clears pause + notice), 'soft_paused' or 'suspended' (full pause)
     public function setPause(int $id, string $status): bool {
         if ($status === 'active') {
@@ -81,3 +99,7 @@ class Estate {
         return $st->rowCount() > 0;
     }
 }
+
+
+
+
