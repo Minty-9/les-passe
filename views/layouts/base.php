@@ -200,7 +200,7 @@
 </div>
 
 <footer style="text-align:center;padding:18px;font-size:12px;color:var(--muted);border-top:1px solid var(--border);">
-  Les Passe &copy; <?= date('Y') ?> &nbsp;·&nbsp; Estate visitor access system
+    Les Passe &copy; <?= date('Y') ?> &nbsp;·&nbsp; Estate visitor access system<?php if (is_logged_in()): ?> &nbsp;·&nbsp; <a href="<?= APP_URL ?>/auth/password">Change password</a><?php endif; ?>
 </footer>
 
 <script>
@@ -215,3 +215,10 @@
 
 </body>
 </html>
+
+
+
+
+
+
+
