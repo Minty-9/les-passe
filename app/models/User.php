@@ -58,4 +58,24 @@ class User {
         $stmt->execute([$status, $id, $estateId]);
         return $stmt->rowCount() > 0;
     }
+
+    // Sets a new password hash and signs the user out of their devices.
+    // $keepSessionId keeps one session alive (the one changing its own password).
+    public function setPassword(int $id, string $hash, ?string $keepSessionId = null): void {
+        $this->db->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([$hash, $id]);
+        if ($keepSessionId !== null) {
+            $this->db->prepare('DELETE FROM sessions WHERE user_id = ? AND id <> ?')->execute([$id, $keepSessionId]);
+        } else {
+            $this->db->prepare('DELETE FROM sessions WHERE user_id = ?')->execute([$id]);
+        }
+    }
+
+    public static function tempPassword(int $len = 10): string {
+        $chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        $out = '';
+        for ($i = 0; $i < $len; $i++) {
+            $out .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+        return $out;
+    }
 }
