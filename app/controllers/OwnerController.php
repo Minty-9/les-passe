@@ -72,6 +72,15 @@ class OwnerController {
             set_flash('error', 'That email is already used by another account.');
             redirect(APP_URL . '/owner');
         }
+                $phoneNorm = $adminPhone !== '' ? User::normalizePhone($adminPhone) : null;
+        if ($adminPhone !== '' && $phoneNorm === null) {
+            set_flash('error', 'That admin phone number does not look right. Use 11 digits, e.g. 08012345678.');
+            redirect(APP_URL . '/owner');
+        }
+        if ($phoneNorm !== null && (new User())->findByPhone($phoneNorm)) {
+            set_flash('error', 'That phone number is already used by another account.');
+            redirect(APP_URL . '/owner');
+        }
 
         $tempPassword = $this->tempPassword();
 
@@ -83,7 +92,7 @@ class OwnerController {
                 ],
                 [
                     'name' => $adminName, 'email' => $adminEmail,
-                    'phone' => $adminPhone !== '' ? $adminPhone : null,
+                                        'phone' => $phoneNorm,
                     'password' => password_hash($tempPassword, PASSWORD_DEFAULT),
                 ]
             );
