@@ -85,11 +85,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <form method="POST" action="<?= APP_URL ?>/auth/login">
       <div class="form-group">
-        <label for="email">Email address</label>
-        <input type="email" id="email" name="email" class="form-input"
-               placeholder="you@estate.ng"
-               value="<?= htmlspecialchars($_POST['email'] ?? '') ?>"
-               required autofocus />
+        <label for="login">Email or phone number</label>
+        <input type="text" id="login" name="login" class="form-input"
+               placeholder="you@estate.ng or 080XXXXXXXX"
+               value="<?= htmlspecialchars($_POST['login'] ?? '') ?>"
+               autocomplete="username" required autofocus />
       </div>
       <div class="form-group">
         <label for="password">Password</label>
