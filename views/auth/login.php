@@ -1,16 +1,16 @@
 <?php
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email    = trim($_POST['email']    ?? '');
+    $login    = trim($_POST['login']    ?? '');
     $password = trim($_POST['password'] ?? '');
     $error    = null;
 
-    if (!$email || !$password) {
+    if (!$login || !$password) {
         $error = 'Please fill in all fields.';
     } else {
         $userModel = new User();
-        $user      = $userModel->findByEmail($email);
+        $user      = $userModel->findByLogin($login);
         if (!$user || !password_verify($password, $user['password'])) {
-            $error = 'Incorrect email or password.';
+            $error = 'Incorrect email/phone or password.';
         } elseif ($user['status'] === 'suspended') {
             $error = 'Your account has been suspended. Contact your estate admin.';
         } elseif (($user['estate_status'] ?? 'active') === 'suspended') {
