@@ -8,37 +8,50 @@ $usage     = (new Estate())->residentUsage($estateId);
 
 // Handle add user (resident or guard)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
-    $name  = trim($_POST['name']  ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $unit  = trim($_POST['unit']  ?? '');
-    $phone = trim($_POST['phone'] ?? '');
-    $role  = trim($_POST['role']  ?? 'resident');
-    $role  = in_array($role, ['resident', 'guard']) ? $role : 'resident';
+    $name     = trim($_POST['name']  ?? '');
+    $email    = strtolower(trim($_POST['email'] ?? ''));
+    $unit     = trim($_POST['unit']  ?? '');
+    $phoneRaw = trim($_POST['phone'] ?? '');
+    $role     = trim($_POST['role']  ?? 'resident');
+    $role     = in_array($role, ['resident', 'guard']) ? $role : 'resident';
+    $phone    = $phoneRaw !== '' ? User::normalizePhone($phoneRaw) : null;
 
-    if (!$name || !$email || ($role === 'resident' && !$unit)) {
+    if (!$name || ($role === 'resident' && !$unit)) {
         $error = $role === 'resident'
-            ? 'Please fill in name, email and unit.'
-                        : 'Please fill in name and email.';
+            ? 'Please fill in name and unit.'
+            : 'Please fill in the name.';
+    } elseif ($email === '' && $phoneRaw === '') {
+        $error = 'Enter an email or a phone number (they sign in with either).';
+    } elseif ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = 'Please enter a valid email.';
+    } elseif ($phoneRaw !== '' && $phone === null) {
+        $error = 'That phone number does not look right. Use 11 digits, e.g. 08012345678.';
     } elseif ($role === 'resident' && $usage['used'] >= $usage['cap']) {
         $error = 'Your estate has reached its limit of ' . $usage['cap'] . ' residents. Email hello@lespasse.ng to upgrade your plan.';
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $error = 'Please enter a valid email.';
-    } elseif ($userModel->findByEmail($email)) {
+    } elseif ($email !== '' && $userModel->findByEmail($email)) {
         $error = 'A user with this email already exists.';
+    } elseif ($phone !== null && $userModel->findByPhone($phone)) {
+        $error = 'A user with this phone number already exists.';
     } else {
-        $tempPassword = strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
-        $created = $userModel->create([
-            'estate_id' => $estateId,
-            'name'      => $name,
-            'email'     => $email,
-            'phone'     => $phone ?: null,
-            'password'  => password_hash($tempPassword, PASSWORD_BCRYPT),
-            'role'      => $role,
-            'unit'      => $role === 'resident' ? $unit : null,
-        ]);
+        $tempPassword = User::tempPassword();
+        try {
+            $created = $userModel->create([
+                'estate_id' => $estateId,
+                'name'      => $name,
+                'email'     => $email !== '' ? $email : null,
+                'phone'     => $phone,
+                'password'  => password_hash($tempPassword, PASSWORD_BCRYPT),
+                'role'      => $role,
+                'unit'      => $role === 'resident' ? $unit : null,
+            ]);
+        } catch (Throwable $ex) {
+            error_log('Add user failed: ' . $ex->getMessage());
+            $created = false;
+        }
         if ($created) {
-            $label = $role === 'guard' ? 'Guard' : 'Resident';
-            set_flash('success', "{$label} added. Temporary password: {$tempPassword} — share this with them securely.");
+            $label   = $role === 'guard' ? 'Guard' : 'Resident';
+            $signIn  = $phone ?? $email;
+            set_flash('success', "{$label} added. Sign-in: {$signIn} / temporary password: {$tempPassword} (share it securely).");
             redirect(APP_URL . '/admin/residents');
         } else {
             $error = 'Something went wrong. Please try again.';
@@ -99,11 +112,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         <input type="text" name="unit" class="form-input" placeholder="e.g. D7" />
       </div>
       <div class="form-group">
-        <label>Email</label>
-        <input type="email" name="email" class="form-input" placeholder="user@email.com" required />
+        <label>Email <span style="color:var(--muted);font-size:11px;">(optional if you add a phone)</span></label>
+        <input type="email" name="email" class="form-input" placeholder="user@email.com" />
       </div>
       <div class="form-group">
-        <label>Phone <span style="color:var(--muted);font-size:11px;">(optional)</span></label>
+        <label>Phone <span style="color:var(--muted);font-size:11px;">(optional if you add an email)</span></label>
         <input type="tel" name="phone" class="form-input" placeholder="080XXXXXXXX" />
       </div>
     </div>
@@ -130,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         <tr>
           <td><?= e($r['name']) ?></td>
           <td><?= e($r['unit'] ?? '—') ?></td>
-          <td class="hide-mobile" style="color:var(--muted);"><?= e($r['email']) ?></td>
+          <td class="hide-mobile" style="color:var(--muted);"><?= e($r['email'] ?? '—') ?></td>
           <td class="hide-mobile" style="color:var(--muted);"><?= e($r['phone'] ?? '—') ?></td>
           <td><?= $r['status'] === 'active' ? '<span class="badge badge-active">Active</span>' : '<span class="badge badge-cancelled">Suspended</span>' ?></td>
           <td>
@@ -163,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         <?php foreach ($guards as $g): ?>
         <tr>
           <td><?= e($g['name']) ?></td>
-          <td class="hide-mobile" style="color:var(--muted);"><?= e($g['email']) ?></td>
+          <td class="hide-mobile" style="color:var(--muted);"><?= e($g['email'] ?? '—') ?></td>
           <td class="hide-mobile" style="color:var(--muted);"><?= e($g['phone'] ?? '—') ?></td>
           <td><?= $g['status'] === 'active' ? '<span class="badge badge-active">Active</span>' : '<span class="badge badge-cancelled">Suspended</span>' ?></td>
           <td>
