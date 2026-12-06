@@ -19,6 +19,29 @@ class User {
         return $stmt->fetch() ?: null;
     }
 
+    // $phone must already be normalized (see normalizePhone)
+    public function findByPhone(string $phone): ?array {
+        $stmt = $this->db->prepare(
+            'SELECT u.*, e.name AS estate_name, e.status AS estate_status
+             FROM users u
+             JOIN estates e ON e.id = u.estate_id
+             WHERE u.phone = ? LIMIT 1'
+        );
+        $stmt->execute([$phone]);
+        return $stmt->fetch() ?: null;
+    }
+
+    // Login box accepts an email or a phone number
+    public function findByLogin(string $login): ?array {
+        $login = trim($login);
+        if ($login === '') return null;
+        if (strpos($login, '@') !== false) {
+            return $this->findByEmail($login);
+        }
+        $phone = self::normalizePhone($login);
+        return $phone !== null ? $this->findByPhone($phone) : null;
+    }
+
     public function findById(int $id): ?array {
         $stmt = $this->db->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
         $stmt->execute([$id]);
@@ -68,6 +91,19 @@ class User {
         } else {
             $this->db->prepare('DELETE FROM sessions WHERE user_id = ?')->execute([$id]);
         }
+    }
+
+    // Nigerian mobile -> 11-digit local format (08012345678), or null if it isn't one.
+    // Accepts 0801..., 801..., +234 801..., 234801..., with spaces or dashes.
+    public static function normalizePhone(string $raw): ?string {
+        $d = preg_replace('/\D+/', '', $raw);
+        if ($d === '') return null;
+        if (strpos($d, '234') === 0 && strlen($d) === 13) {
+            $d = '0' . substr($d, 3);
+        } elseif (strlen($d) === 10 && $d[0] !== '0') {
+            $d = '0' . $d;
+        }
+        return preg_match('/^0[789][01]\d{8}$/', $d) ? $d : null;
     }
 
     public static function tempPassword(int $len = 10): string {
