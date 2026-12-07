@@ -85,11 +85,12 @@ switch ($controller) {
             'logs'      => $admin->logs(),
             'suspend'   => $admin->suspend(),
             'reset'     => $admin->resetPassword(),
+            'import'    => $admin->import(),
             'add'       => $admin->addResident(),
             default     => $admin->index()
         };
         break;
-
+    
         // Owner routes (platform owner only)
     case 'owner':
         require_owner();
