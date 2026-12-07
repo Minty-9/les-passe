@@ -67,9 +67,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     <h1 class="page-title">Manage residents & guards</h1>
     <p class="page-sub"><?= (int) $usage['used'] ?> of <?= (int) $usage['cap'] ?> resident slots used &nbsp;·&nbsp; <?= count($guards) ?> guards</p>
   </div>
-  <button onclick="document.getElementById('add-form').style.display='block';this.style.display='none';" id="add-btn" class="btn btn-green">
-    + Add user
-  </button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="<?= APP_URL ?>/admin/import" class="btn btn-outline">Import CSV</a>
+    <button onclick="document.getElementById('add-form').style.display='block';this.style.display='none';" id="add-btn" class="btn btn-green">
+      + Add user
+    </button>
+  </div>
 </div>
 
 <?php if (!empty($error)): ?>
