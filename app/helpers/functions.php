@@ -68,8 +68,8 @@ function qr_code_img(string $code, int $size = 160): string {
 }
 
 // Safe output — always escape before printing user data
-function e(string $str): string {
-    return htmlspecialchars($str, ENT_QUOTES, 'UTF-8');
+function e(?string $str): string {
+    return htmlspecialchars((string) $str, ENT_QUOTES, 'UTF-8');
 }
 
 // Redirect helper
