@@ -28,7 +28,7 @@ $waTextCode = urlencode(
     "Show this code to security at the gate."
 );
 
-$passUrl  = APP_URL . '/resident/pass/' . $pass['id'];
+$passUrl  = APP_URL . '/p/' . $passModel->ensureToken((int) $pass['id']);
 $waTextQR = urlencode(
     "Hi! Here is your gate pass for " . $estateName . ".\n\n" .
     "Visitor: " . $pass['visitor_name'] . "\n" .
