@@ -59,19 +59,32 @@ function expire_old_passes(): void {
     )->execute();
 }
 
-// Generate QR code URL using free API — no library needed
-// Returns an <img> tag ready to drop in HTML
+// QR code drawn in the browser with the bundled library (public/assets/js/qrcode.js).
+// Nothing is sent to a third party. Same name and arguments as before, so every
+// existing call keeps working. The script tags are only added the first time it is called on a page.
 function qr_code_img(string $code, int $size = 160): string {
-    $data = urlencode(APP_URL . '/guard/verify?code=' . $code);
-    $src  = "https://api.qrserver.com/v1/create-qr-code/?size={$size}x{$size}&data={$data}&bgcolor=ffffff&color=000000&margin=6";
-    return '<img src="' . $src . '" alt="QR code for pass ' . htmlspecialchars($code) . '" width="' . $size . '" height="' . $size . '" />';
+    static $scriptAdded = false;
+    $data = APP_URL . '/guard/verify?code=' . $code;
+    $html = '<div class="lp-qr" data-qr="' . htmlspecialchars($data, ENT_QUOTES, 'UTF-8') . '"'
+          . ' role="img" aria-label="QR code for pass ' . htmlspecialchars($code, ENT_QUOTES, 'UTF-8') . '"'
+          . ' style="width:' . (int) $size . 'px;height:' . (int) $size . 'px;"></div>';
+    if (!$scriptAdded) {
+        $scriptAdded = true;
+        $html .= '<script src="/public/assets/js/qrcode.js"></script>'
+               . '<script>(function(){function r(){document.querySelectorAll(".lp-qr").forEach(function(el){'
+               . 'if(el.getAttribute("data-done")||typeof qrcode==="undefined")return;'
+               . 'var q=qrcode(0,"M");q.addData(el.getAttribute("data-qr"));q.make();'
+               . 'el.innerHTML=q.createSvgTag({cellSize:4,margin:6,scalable:true});'
+               . 'el.setAttribute("data-done","1");var s=el.firstChild;'
+               . 'if(s){s.style.width="100%";s.style.height="100%";s.style.display="block";}});}'
+               . 'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",r);}else{r();}})();</script>';
+    }
+    return $html;
 }
 
-// Safe output — always escape before printing user data
 function e(?string $str): string {
     return htmlspecialchars((string) $str, ENT_QUOTES, 'UTF-8');
 }
-
 // Redirect helper
 function redirect(string $url): void {
     header('Location: ' . $url);
