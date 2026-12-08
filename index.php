@@ -23,7 +23,7 @@ $controller = strtolower($segments[0] ?? '');
 $action     = strtolower($segments[1] ?? 'index');
 
 // Public pages only touch the DB if the visitor already has a session cookie
-start_app_session(in_array($controller, ['', 'privacy', 'terms'], true));
+start_app_session(in_array($controller, ['', 'privacy', 'terms', 'p'], true));
 
 switch ($controller) {
 
@@ -106,6 +106,12 @@ switch ($controller) {
             'resetadmin' => $owner->resetAdmin(),
             default      => $owner->index()
         };
+        break;
+
+        // Public visitor pass page (no login): /p/{token}
+    case 'p':
+        $publicToken = $segments[1] ?? '';
+        require_once __DIR__ . '/views/public/pass.php';
         break;
 
     // 404
