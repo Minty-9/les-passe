@@ -49,7 +49,7 @@ class User {
     }
 
     public function allResidents(int $estateId): array {
-        $stmt = $this->db->prepare('SELECT * FROM users WHERE estate_id = ? AND role = "resident" ORDER BY name');
+        $stmt = $this->db->prepare("SELECT * FROM users WHERE estate_id = ? AND role = 'resident' AND status <> 'pending' ORDER BY name");
         $stmt->execute([$estateId]);
         return $stmt->fetchAll();
     }
@@ -62,12 +62,13 @@ class User {
 
     public function create(array $data): bool {
         $stmt = $this->db->prepare(
-            'INSERT INTO users (estate_id, name, email, phone, password, role, unit)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO users (estate_id, name, email, phone, password, role, unit, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
         return $stmt->execute([
             $data['estate_id'], $data['name'], $data['email'],
-            $data['phone'], $data['password'], $data['role'], $data['unit'] ?? null
+            $data['phone'], $data['password'], $data['role'], $data['unit'] ?? null,
+            $data['status'] ?? 'active'
         ]);
     }
 
@@ -104,6 +105,30 @@ class User {
             $d = '0' . $d;
         }
         return preg_match('/^0[789][01]\d{8}$/', $d) ? $d : null;
+    }
+
+        public function findByInviteCode(string $code): ?array {
+        if ($code === '') return null;
+        $st = $this->db->prepare('SELECT * FROM estates WHERE invite_code = ? LIMIT 1');
+        $st->execute([$code]);
+        return $st->fetch() ?: null;
+    }
+
+    // 8 characters, no look-alikes (0/O, 1/I/L). Old code stops working immediately.
+    public function regenerateInviteCode(int $id): string {
+        $chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        do {
+            $code = '';
+            for ($i = 0; $i < 8; $i++) {
+                $code .= $chars[random_int(0, strlen($chars) - 1)];
+            }
+        } while ($this->findByInviteCode($code));
+        $this->db->prepare('UPDATE estates SET invite_code = ? WHERE id = ?')->execute([$code, $id]);
+        return $code;
+    }
+
+    public function clearInviteCode(int $id): void {
+        $this->db->prepare('UPDATE estates SET invite_code = NULL WHERE id = ?')->execute([$id]);
     }
 
     public static function tempPassword(int $len = 10): string {
