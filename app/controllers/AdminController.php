@@ -71,6 +71,45 @@ class AdminController {
         redirect(APP_URL . '/admin/residents');
     }
 
+        public function approve() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . '/admin/residents');
+        }
+        $usage = (new Estate())->residentUsage(current_estate_id());
+        if ($usage['used'] >= $usage['cap']) {
+            set_flash('error', 'Resident limit reached (' . $usage['cap'] . '). Email hello@lespasse.ng to upgrade your plan.');
+            redirect(APP_URL . '/admin/residents');
+        }
+        $ok = (new User())->approve((int) ($_POST['user_id'] ?? 0), current_estate_id());
+        set_flash($ok ? 'success' : 'error', $ok ? 'Resident approved. They can sign in now.' : 'Could not approve that request.');
+        redirect(APP_URL . '/admin/residents');
+    }
+
+    public function reject() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . '/admin/residents');
+        }
+        $ok = (new User())->reject((int) ($_POST['user_id'] ?? 0), current_estate_id());
+        set_flash($ok ? 'success' : 'error', $ok ? 'Request removed.' : 'Could not remove that request.');
+        redirect(APP_URL . '/admin/residents');
+    }
+
+    public function invite() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . '/admin/residents');
+        }
+        $estates = new Estate();
+        $do      = $_POST['do'] ?? '';
+        if ($do === 'generate') {
+            $estates->regenerateInviteCode(current_estate_id());
+            set_flash('success', 'New sign-up code created. Any older code no longer works.');
+        } elseif ($do === 'off') {
+            $estates->clearInviteCode(current_estate_id());
+            set_flash('success', 'Resident sign-up is turned off.');
+        }
+        redirect(APP_URL . '/admin/residents');
+    }
+
     // ---------- CSV import (residents only) ----------
     // upload -> preview -> confirm -> one-time credentials page.
     // Nothing sensitive goes in the session: the confirm step re-sends the rows,
