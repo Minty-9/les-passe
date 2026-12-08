@@ -11,6 +11,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user      = $userModel->findByLogin($login);
         if (!$user || !password_verify($password, $user['password'])) {
             $error = 'Incorrect email/phone or password.';
+        } elseif ($user['status'] === 'pending') {
+            $error = 'Your account is waiting for approval from your estate admin.';
         } elseif ($user['status'] === 'suspended') {
             $error = 'Your account has been suspended. Contact your estate admin.';
         } elseif (($user['estate_status'] ?? 'active') === 'suspended') {
