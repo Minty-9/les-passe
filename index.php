@@ -75,7 +75,7 @@ switch ($controller) {
         };
         break;
 
-        // Admin routes
+       // Admin routes
     case 'admin':
         require_role('admin');
         $admin = new AdminController();
@@ -86,6 +86,9 @@ switch ($controller) {
             'suspend'   => $admin->suspend(),
             'reset'     => $admin->resetPassword(),
             'import'    => $admin->import(),
+            'approve'   => $admin->approve(),
+            'reject'    => $admin->reject(),
+            'invite'    => $admin->invite(),
             'add'       => $admin->addResident(),
             default     => $admin->index()
         };
