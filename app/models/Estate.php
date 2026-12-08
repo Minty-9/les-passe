@@ -83,6 +83,30 @@ class Estate {
         return $st->fetch() ?: null;
     }
 
+        public function findByInviteCode(string $code): ?array {
+        if ($code === '') return null;
+        $st = $this->db->prepare('SELECT * FROM estates WHERE invite_code = ? LIMIT 1');
+        $st->execute([$code]);
+        return $st->fetch() ?: null;
+    }
+
+    // 8 characters, no look-alikes (0/O, 1/I/L). Old code stops working immediately.
+    public function regenerateInviteCode(int $id): string {
+        $chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        do {
+            $code = '';
+            for ($i = 0; $i < 8; $i++) {
+                $code .= $chars[random_int(0, strlen($chars) - 1)];
+            }
+        } while ($this->findByInviteCode($code));
+        $this->db->prepare('UPDATE estates SET invite_code = ? WHERE id = ?')->execute([$code, $id]);
+        return $code;
+    }
+
+    public function clearInviteCode(int $id): void {
+        $this->db->prepare('UPDATE estates SET invite_code = NULL WHERE id = ?')->execute([$id]);
+    }
+
     // status: 'active' (resume, clears pause + notice), 'soft_paused' or 'suspended' (full pause)
     public function setPause(int $id, string $status): bool {
         if ($status === 'active') {
