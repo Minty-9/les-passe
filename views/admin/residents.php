@@ -5,6 +5,8 @@ $residents = $userModel->allResidents($estateId);
 $guards    = $userModel->allByRole($estateId, 'guard');
 $error     = null;
 $usage     = (new Estate())->residentUsage($estateId);
+$pending   = $userModel->pending($estateId);
+$estate    = (new Estate())->find($estateId);
 
 // Handle add user (resident or guard)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
@@ -129,6 +131,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     </div>
   </form>
 </div>
+
+<!-- SIGN-UP CODE -->
+<?php $inviteCode = $estate['invite_code'] ?? null; ?>
+<div class="card" style="margin-bottom:16px;">
+  <div style="font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Resident sign-up code</div>
+  <?php if ($inviteCode):
+    $shown    = substr($inviteCode, 0, 4) . '-' . substr($inviteCode, 4);
+    $joinLink = APP_URL . '/auth/register?code=' . $inviteCode;
+    $joinMsg  = "Join " . current_estate_name() . " on Les Passe to generate visitor passes.\n\nRegister here: " . $joinLink . "\nSign-up code: " . $shown . "\n\nYour estate admin will approve your account.";
+  ?>
+  <div style="font-family:monospace;font-size:26px;font-weight:700;letter-spacing:0.12em;margin-bottom:6px;"><?= e($shown) ?></div>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Share this with residents. They register themselves and you approve each one.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="https://wa.me/?text=<?= rawurlencode($joinMsg) ?>" target="_blank" rel="noopener" class="btn btn-green btn-sm">Share on WhatsApp</a>
+    <form method="POST" action="<?= APP_URL ?>/admin/invite" onsubmit="return confirm('Make a new code? The current one will stop working.')">
+      <input type="hidden" name="do" value="generate" />
+      <button type="submit" class="btn btn-outline btn-sm">New code</button>
+    </form>
+    <form method="POST" action="<?= APP_URL ?>/admin/invite" onsubmit="return confirm('Turn off resident sign-up?')">
+      <input type="hidden" name="do" value="off" />
+      <button type="submit" class="btn btn-danger btn-sm">Turn off</button>
+    </form>
+  </div>
+  <?php else: ?>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Resident sign-up is off. Turn it on to give residents a code so they can request their own accounts.</p>
+  <form method="POST" action="<?= APP_URL ?>/admin/invite">
+    <input type="hidden" name="do" value="generate" />
+    <button type="submit" class="btn btn-green btn-sm">Turn on and create code</button>
+  </form>
+  <?php endif; ?>
+</div>
+
+<!-- WAITING FOR APPROVAL -->
+<?php if ($pending): ?>
+<div class="card" style="margin-bottom:16px;border-color:rgba(240,136,62,0.35);">
+  <div style="font-size:13px;font-weight:500;color:var(--warn);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Waiting for approval (<?= count($pending) ?>)</div>
+  <div style="overflow-x:auto;">
+    <table class="tbl">
+      <thead><tr><th>Name</th><th>Unit</th><th class="hide-mobile">Contact</th><th></th></tr></thead>
+      <tbody>
+        <?php foreach ($pending as $p): ?>
+        <tr>
+          <td><?= e($p['name']) ?></td>
+          <td><?= e($p['unit'] ?? '—') ?></td>
+          <td class="hide-mobile" style="color:var(--muted);"><?= e($p['phone'] ?? $p['email'] ?? '—') ?></td>
+          <td style="white-space:nowrap;">
+            <form method="POST" action="<?= APP_URL ?>/admin/approve" style="display:inline;">
+              <input type="hidden" name="user_id" value="<?= (int) $p['id'] ?>" />
+              <button type="submit" class="btn btn-green btn-sm">Approve</button>
+            </form>
+            <form method="POST" action="<?= APP_URL ?>/admin/reject" style="display:inline;" onsubmit="return confirm('Remove this request?')">
+              <input type="hidden" name="user_id" value="<?= (int) $p['id'] ?>" />
+              <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+            </form>
+          </td>
+        </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+<?php endif; ?>
 
 <!-- RESIDENTS TABLE -->
 <div class="card" style="margin-bottom:16px;">
